@@ -13,23 +13,19 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Unpack ProgressLab Bundle
+      - name: Unpack ProgressLab Base64 Bundle
         run: |
           set -e
-          B64_FILE=$(find . -maxdepth 2 -type f -iname "*.txt" | head -n 1)
-          if [ -z "$B64_FILE" ]; then
-            echo "ERROR: No .txt bundle file found!"
-            ls -la
+          TXT_FILE=$(find . -maxdepth 2 -type f -iname "*.txt" | head -n 1)
+          if [ -z "$TXT_FILE" ]; then
+            echo "ERROR: No .txt Base64 bundle found!"
             exit 1
           fi
-          echo "Decoding $B64_FILE..."
-          base64 -d "$B64_FILE" > progresslab_decoded.zip
-          unzip -o progresslab_decoded.zip
-
-          SETTINGS_FILE=$(find . -maxdepth 3 -name "settings.gradle.kts" | head -n 1)
-          PROJECT_DIR=$(dirname "$SETTINGS_FILE")
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          echo "Project directory ready: $PROJECT_DIR"
+          echo "Found bundle: $TXT_FILE"
+          tr -d '\r\n ' < "$TXT_FILE" | base64 -d > bundle.zip
+          unzip -o bundle.zip
+          PROJECT_DIR=$(dirname "$(find . -maxdepth 3 -name 'settings.gradle.kts' | head -n 1)")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -40,7 +36,7 @@ jobs:
       - name: Setup Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 8.9
+          gradle-version: '8.9'
 
       - name: Run Unit Tests
         working-directory: ${{ env.PROJECT_DIR }}
@@ -55,3 +51,4 @@ jobs:
         with:
           name: ProgressLab-debug-apk
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
+          
